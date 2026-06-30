@@ -1,0 +1,9 @@
+Step,x,y,p,Decision
+0,0,10,-9,y unchanged
+1,1,10,-6,y unchanged
+2,2,10,-1,y unchanged
+3,3,10,6,y decremented
+4,4,9,-1,y unchanged
+5,5,9,10,y decremented
+6,6,8,9,y decremented
+7,7,7,12,y decremented

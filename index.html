@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Computer Graphics Algorithms — Visualizer</title>
+<style>
+  :root {
+    --bg:      #0d0d0d;
+    --card:    #1a1a2e;
+    --panel:   #16213e;
+    --accent:  #00D4FF;
+    --accent2: #FF6B6B;
+    --accent3: #4ECDC4;
+    --accent4: #FFE66D;
+    --text:    #e0e0e0;
+    --dim:     #888888;
+    --border:  #2a2a2a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Consolas', monospace; }
+
+  header {
+    background: var(--panel);
+    padding: 18px 30px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { color: var(--accent); font-size: 1.3rem; }
+  header span { color: var(--dim); font-size: 0.85rem; }
+
+  .layout { display: flex; height: calc(100vh - 65px); }
+
+  /* Sidebar */
+  .sidebar {
+    width: 240px; min-width: 240px;
+    background: var(--card);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    padding: 16px 0;
+  }
+  .sidebar-label {
+    color: var(--dim); font-size: 0.75rem; letter-spacing: 1px;
+    padding: 0 16px 10px;
+  }
+  .algo-btn {
+    background: none; border: none; color: var(--text);
+    font-family: 'Consolas', monospace; font-size: 0.9rem;
+    text-align: left; padding: 10px 16px; cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    border-left: 3px solid transparent;
+  }
+  .algo-btn:hover { background: var(--panel); color: var(--accent); }
+  .algo-btn.active {
+    background: var(--panel);
+    color: var(--accent);
+    border-left: 3px solid var(--accent);
+  }
+  .algo-btn.all {
+    color: var(--accent3); margin-top: auto;
+    border-top: 1px solid var(--border); padding-top: 14px;
+  }
+
+  /* Canvas area */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  .algo-header {
+    background: var(--panel);
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 16px;
+  }
+  .algo-header h2 { font-size: 1rem; color: var(--accent); }
+  .algo-desc { color: var(--dim); font-size: 0.8rem; flex: 1; }
+
+  .canvas-wrap {
+    flex: 1; display: flex; overflow: hidden;
+  }
+
+  canvas {
+    background: #050510;
+    display: block;
+  }
+
+  /* Info panel */
+  .info-panel {
+    width: 300px; min-width: 300px;
+    background: var(--card);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .info-label {
+    color: var(--dim); font-size: 0.75rem; letter-spacing: 1px;
+    padding: 12px 14px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .info-content {
+    flex: 1; overflow-y: auto;
+    padding: 12px 14px;
+    font-size: 0.82rem;
+    line-height: 1.7;
+  }
+  .info-content .step { color: var(--accent4); }
+  .info-content .val  { color: var(--accent3); }
+  .info-content .note { color: var(--dim); font-style: italic; }
+
+  .controls {
+    padding: 12px 14px;
+    border-top: 1px solid var(--border);
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .btn {
+    background: var(--accent); color: #0d0d0d;
+    border: none; padding: 7px 14px;
+    font-family: 'Consolas', monospace; font-size: 0.85rem;
+    cursor: pointer; font-weight: bold;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: var(--accent3); }
+  .btn.secondary {
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn.secondary:hover { background: var(--border); }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--card); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⬡ Computer Graphics Algorithms</h1>
+  <span>Interactive Canvas Visualizer</span>
+</header>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-label">ALGORITHMS</div>
+    <button class="algo-btn active" onclick="selectAlgo('dda')">DDA Line Drawing</button>
+    <button class="algo-btn" onclick="selectAlgo('bresenham')">Bresenham Line</button>
+    <button class="algo-btn" onclick="selectAlgo('circle')">Midpoint Circle</button>
+    <button class="algo-btn" onclick="selectAlgo('flood')">Flood Fill</button>
+    <button class="algo-btn" onclick="selectAlgo('clip')">Cohen-Sutherland Clip</button>
+    <button class="algo-btn" onclick="selectAlgo('transform')">2D Transformations</button>
+    <button class="algo-btn" onclick="selectAlgo('spline')">Cubic Spline</button>
+  </nav>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="algo-header">
+      <h2 id="algo-title">DDA Line Drawing</h2>
+      <span class="algo-desc" id="algo-desc">
+        Incremental line algorithm using floating-point arithmetic.
+      </span>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="canvas"></canvas>
+
+      <div class="info-panel">
+        <div class="info-label">STEP-BY-STEP OUTPUT</div>
+        <div class="info-content" id="info-content"></div>
+        <div class="controls">
+          <button class="btn" id="animBtn" onclick="toggleAnim()">▶ Animate</button>
+          <button class="btn secondary" onclick="resetDraw()">↺ Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Canvas Setup ────────────────────────────────────────────────────────────
+const canvas  = document.getElementById('canvas');
+const ctx     = canvas.getContext('2d');
+const COLORS  = {
+  accent:  '#00D4FF', accent2: '#FF6B6B',
+  accent3: '#4ECDC4', accent4: '#FFE66D',
+  grid:    '#1a1a2e', bg: '#050510',
+  pixel:   '#00FF88', dim: '#333'
+};
+
+function resizeCanvas() {
+  const wrap = canvas.parentElement;
+  canvas.width  = wrap.clientWidth - 300;
+  canvas.height = wrap.clientHeight;
+  draw();
+}
+window.addEventListener('resize', resizeCanvas);
+
+// ─── State ───────────────────────────────────────────────────────────────────
+let currentAlgo = 'dda';
+let animFrame   = null;
+let stepIdx     = 0;
+let steps       = [];
+let isAnimating = false;
+
+const ALGO_META = {
+  dda:       { title: 'DDA Line Drawing',        desc: 'Incremental line using floating-point dx/steps, dy/steps increments.' },
+  bresenham: { title: 'Bresenham Line Drawing',  desc: 'Integer-only decision parameter — faster and exact for rasterization.' },
+  circle:    { title: 'Midpoint Circle',         desc: 'Exploits 8-way symmetry; plots 1/8 of circle then reflects.' },
+  flood:     { title: 'Flood Fill (BFS)',         desc: '4-connectivity BFS fill from seed until boundary is reached.' },
+  clip:      { title: 'Cohen-Sutherland Clipping', desc: '4-bit outcode per endpoint; trivial accept/reject + iterative clipping.' },
+  transform: { title: '2D Transformations',      desc: 'Homogeneous 3×3 matrices for translation, rotation, and scaling.' },
+  spline:    { title: 'Cubic Spline Curves',     desc: 'Natural cubic spline interpolation through control points.' },
+};
+
+// ─── Grid ────────────────────────────────────────────────────────────────────
+function drawGrid(cellSize = 20) {
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = COLORS.grid;
+  ctx.lineWidth   = 0.5;
+  for (let x = 0; x < canvas.width;  x += cellSize) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); ctx.stroke(); }
+  for (let y = 0; y < canvas.height; y += cellSize) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); ctx.stroke(); }
+  // Axes
+  const cx = Math.floor(canvas.width  / 2);
+  const cy = Math.floor(canvas.height / 2);
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(cx,0); ctx.lineTo(cx,canvas.height); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(canvas.width,cy); ctx.stroke();
+}
+
+// ─── DDA ─────────────────────────────────────────────────────────────────────
+function ddaSteps(x1,y1,x2,y2) {
+  const dx = x2-x1, dy = y2-y1;
+  const s  = Math.max(Math.abs(dx), Math.abs(dy));
+  const xi = dx/s, yi = dy/s;
+  let x=x1, y=y1, out=[];
+  for (let i=0;i<=s;i++) { out.push({x:Math.round(x),y:Math.round(y),xf:x.toFixed(2),yf:y.toFixed(2)}); x+=xi; y+=yi; }
+  return out;
+}
+
+// ─── Bresenham Line ──────────────────────────────────────────────────────────
+function bresenhamSteps(x1,y1,x2,y2) {
+  const dx=Math.abs(x2-x1), dy=Math.abs(y2-y1);
+  const sx=x2>x1?1:-1, sy=y2>y1?1:-1;
+  let err=dx-dy, x=x1, y=y1, out=[];
+  while(true) {
+    out.push({x,y,err});
+    if(x===x2&&y===y2) break;
+    const e2=2*err;
+    if(e2>-dy){err-=dy;x+=sx;}
+    if(e2< dx){err+=dx;y+=sy;}
+  }
+  return out;
+}
+
+// ─── Midpoint Circle ─────────────────────────────────────────────────────────
+function circleSteps(cx,cy,r) {
+  let x=0,y=r,p=1-r,out=[];
+  while(x<=y) {
+    const pts=[
+      [cx+x,cy+y],[cx-x,cy+y],[cx+x,cy-y],[cx-x,cy-y],
+      [cx+y,cy+x],[cx-y,cy+x],[cx+y,cy-x],[cx-y,cy-x]
+    ];
+    out.push({x,y,p,pts});
+    if(p<0) p+=2*x+3; else {y--;p+=2*(x-y)+5;}
+    x++;
+  }
+  return out;
+}
+
+// ─── Flood Fill ──────────────────────────────────────────────────────────────
+function floodSteps(gw, gh, seed, bound) {
+  const grid = Array.from({length:gh},()=>Array(gw).fill(0));
+  for(let i=4;i<16;i++){grid[4][i]=1;grid[15][i]=1;grid[i][4]=1;grid[i][15]=1;}
+  const queue=[seed], visited=new Set(), out=[];
+  while(queue.length){
+    const [cx,cy]=queue.shift();
+    const k=`${cx},${cy}`;
+    if(visited.has(k)||cx<0||cy<0||cx>=gw||cy>=gh||grid[cy][cx]!==0) continue;
+    grid[cy][cx]=2; visited.add(k); out.push({x:cx,y:cy,grid:grid.map(r=>[...r])});
+    [[cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]].forEach(p=>queue.push(p));
+  }
+  return out;
+}
+
+// ─── Cohen-Sutherland ────────────────────────────────────────────────────────
+function csClip(lines, xMin,yMin,xMax,yMax) {
+  function code(x,y){
+    let c=0;
+    if(x<xMin)c|=1; else if(x>xMax)c|=2;
+    if(y<yMin)c|=4; else if(y>yMax)c|=8;
+    return c;
+  }
+  return lines.map(([x1,y1,x2,y2])=>{
+    let c1=code(x1,y1),c2=code(x2,y2),acc=false,ox1=x1,oy1=y1,ox2=x2,oy2=y2;
+    while(true){
+      if(!(c1|c2)){acc=true;break;}
+      if(c1&c2) break;
+      const c=c1||c2;
+      let x,y;
+      if(c&8){x=x1+(x2-x1)*(yMax-y1)/(y2-y1);y=yMax;}
+      else if(c&4){x=x1+(x2-x1)*(yMin-y1)/(y2-y1);y=yMin;}
+      else if(c&2){y=y1+(y2-y1)*(xMax-x1)/(x2-x1);x=xMax;}
+      else{y=y1+(y2-y1)*(xMin-x1)/(x2-x1);x=xMin;}
+      if(c===c1){x1=x;y1=y;c1=code(x1,y1);}else{x2=x;y2=y;c2=code(x2,y2);}
+    }
+    return {ox1,oy1,ox2,oy2,x1,y1,x2,y2,accepted:acc};
+  });
+}
+
+// ─── Spline ──────────────────────────────────────────────────────────────────
+function evalSpline(pts) {
+  const n=pts.length, t=pts.map((_,i)=>i/(n-1));
+  function solve(vals){
+    const h=t.slice(1).map((v,i)=>v-t[i]);
+    const rhs=Array(n).fill(0);
+    for(let i=1;i<n-1;i++) rhs[i]=3*((vals[i+1]-vals[i])/h[i]-(vals[i]-vals[i-1])/h[i-1]);
+    const A=Array.from({length:n},()=>Array(n).fill(0));
+    A[0][0]=A[n-1][n-1]=1;
+    for(let i=1;i<n-1;i++){A[i][i-1]=h[i-1];A[i][i]=2*(h[i-1]+h[i]);A[i][i+1]=h[i];}
+    // Thomas algorithm
+    const c=[...A.map(r=>[...r])], d=[...rhs];
+    for(let i=1;i<n;i++){const m=c[i][i-1]/c[i-1][i-1];c[i][i]-=m*c[i-1][i];d[i]-=m*d[i-1];}
+    const x=Array(n).fill(0); x[n-1]=d[n-1]/c[n-1][n-1];
+    for(let i=n-2;i>=0;i--) x[i]=(d[i]-c[i][i+1]*x[i+1])/c[i][i];
+    return x;
+  }
+  const mx=solve(pts.map(p=>p[0])), my=solve(pts.map(p=>p[1]));
+  const out=[];
+  for(let fi=0;fi<=500;fi++){
+    const tf=fi/500;
+    let idx=Math.min(t.findLastIndex(v=>v<=tf),n-2);
+    if(idx<0)idx=0;
+    const h=t[idx+1]-t[idx],a=(t[idx+1]-tf)/h,b=(tf-t[idx])/h;
+    const xv=a*pts[idx][0]+b*pts[idx+1][0]+((a**3-a)*mx[idx]+(b**3-b)*mx[idx+1])*h*h/6;
+    const yv=a*pts[idx][1]+b*pts[idx+1][1]+((a**3-a)*my[idx]+(b**3-b)*my[idx+1])*h*h/6;
+    out.push([xv,yv]);
+  }
+  return out;
+}
+
+// ─── Draw functions ──────────────────────────────────────────────────────────
+const W=()=>canvas.width, H=()=>canvas.height;
+const CX=()=>W()/2, CY=()=>H()/2;
+const CELL=22;
+
+function toCanvas(gx,gy){return[CX()+gx*CELL, CY()-gy*CELL];}
+
+function drawPixel(gx,gy,color='#00FF88',alpha=0.8){
+  const[px,py]=toCanvas(gx,gy);
+  ctx.globalAlpha=alpha;
+  ctx.fillStyle=color;
+  ctx.fillRect(px-CELL/2,py-CELL/2,CELL,CELL);
+  ctx.globalAlpha=1;
+}
+
+function drawIdealLine(x1,y1,x2,y2,color='#333'){
+  const[px1,py1]=toCanvas(x1,y1),[px2,py2]=toCanvas(x2,y2);
+  ctx.strokeStyle=color; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(px1,py1); ctx.lineTo(px2,py2); ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function dot(gx,gy,color,r=5){
+  const[px,py]=toCanvas(gx,gy);
+  ctx.fillStyle=color;
+  ctx.beginPath(); ctx.arc(px,py,r,0,Math.PI*2); ctx.fill();
+}
+
+// ─── Algo renderers ──────────────────────────────────────────────────────────
+const configs = {
+  dda: { x1:2,y1:3,x2:12,y2:9 },
+  bresenham: { x1:2,y1:2,x2:14,y2:8 },
+  circle: { cx:0,cy:0,r:7 },
+  flood: { gw:20,gh:20,seed:[9,9] },
+  clip: {
+    lines:[[10,10,90,90],[-10,50,60,50],[110,110,150,150],[20,5,20,95]],
+    xMin:20,yMin:20,xMax:80,yMax:80
+  },
+  transform: { pts:[[50,20],[80,20],[80,60],[65,80],[50,60]] },
+  spline: { pts:[[10,30],[25,80],[50,60],[75,90],[90,40],[110,70],[130,30]] }
+};
+
+function buildSteps(algo) {
+  const c = configs[algo];
+  if(algo==='dda')       return ddaSteps(c.x1,c.y1,c.x2,c.y2);
+  if(algo==='bresenham') return bresenhamSteps(c.x1,c.y1,c.x2,c.y2);
+  if(algo==='circle')    return circleSteps(c.cx,c.cy,c.r);
+  if(algo==='flood')     return floodSteps(c.gw,c.gh,c.seed,1);
+  if(algo==='clip')      return csClip(c.lines,c.xMin,c.yMin,c.xMax,c.yMax);
+  if(algo==='transform') return [{orig:c.pts}];
+  if(algo==='spline')    return [{pts:c.pts,curve:evalSpline(c.pts)}];
+  return [];
+}
+
+function renderUpTo(algo, idx) {
+  drawGrid();
+  const c = configs[algo];
+
+  if(algo==='dda'){
+    drawIdealLine(c.x1,c.y1,c.x2,c.y2);
+    dot(c.x1,c.y1,COLORS.accent2); dot(c.x2,c.y2,COLORS.accent2);
+    for(let i=0;i<=idx&&i<steps.length;i++) drawPixel(steps[i].x,steps[i].y);
+  }
+  else if(algo==='bresenham'){
+    drawIdealLine(c.x1,c.y1,c.x2,c.y2);
+    dot(c.x1,c.y1,COLORS.accent4); dot(c.x2,c.y2,COLORS.accent4);
+    for(let i=0;i<=idx&&i<steps.length;i++) drawPixel(steps[i].x,steps[i].y,COLORS.accent);
+  }
+  else if(algo==='circle'){
+    const s=steps[Math.min(idx,steps.length-1)];
+    // Draw ideal circle
+    const[ocx,ocy]=toCanvas(c.cx,c.cy);
+    ctx.strokeStyle=COLORS.accent2+'44'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.arc(ocx,ocy,c.r*CELL,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+    for(let i=0;i<=idx&&i<steps.length;i++)
+      steps[i].pts.forEach(([px,py])=>drawPixel(px,py,COLORS.accent3,0.7));
+    dot(c.cx,c.cy,COLORS.accent4,4);
+  }
+  else if(algo==='flood'){
+    const GCELL=18, OX=(W()-c.gw*GCELL)/2, OY=(H()-c.gh*GCELL)/2;
+    // Draw original boundary
+    for(let r=0;r<c.gh;r++) for(col=0;col<c.gw;col++){
+      const isBoundary=(r===4||r===15||col===4||col===15)&&(col>=4&&col<=15&&r>=4&&r<=15);
+      if(isBoundary){ctx.fillStyle=COLORS.accent2+'99';ctx.fillRect(OX+col*GCELL,OY+r*GCELL,GCELL-1,GCELL-1);}
+    }
+    for(let i=0;i<=idx&&i<steps.length;i++){
+      const{x,y}=steps[i];
+      ctx.fillStyle=COLORS.accent3+'bb';
+      ctx.fillRect(OX+x*GCELL,OY+(c.gh-1-y)*GCELL,GCELL-1,GCELL-1);
+    }
+  }
+  else if(algo==='clip'){
+    // Scale to canvas
+    function sc(v,min,max,dim){return(v-min)/(max-min)*dim*0.6+dim*0.2;}
+    const xsc=v=>sc(v,-20,170,W()), ysc=v=>H()-sc(v,-20,170,H());
+    // Window
+    ctx.strokeStyle=COLORS.accent4; ctx.lineWidth=2; ctx.setLineDash([]);
+    ctx.strokeRect(xsc(c.xMin),ysc(c.yMax),xsc(c.xMax)-xsc(c.xMin),ysc(c.yMin)-ysc(c.yMax));
+    // Lines
+    steps.slice(0,idx+1).forEach(({ox1,oy1,ox2,oy2,x1,y1,x2,y2,accepted})=>{
+      ctx.strokeStyle='#444'; ctx.lineWidth=1.5; ctx.setLineDash([5,5]);
+      ctx.beginPath(); ctx.moveTo(xsc(ox1),ysc(oy1)); ctx.lineTo(xsc(ox2),ysc(oy2)); ctx.stroke();
+      if(accepted){
+        ctx.strokeStyle=COLORS.accent3; ctx.lineWidth=2.5; ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(xsc(x1),ysc(y1)); ctx.lineTo(xsc(x2),ysc(y2)); ctx.stroke();
+      }
+    });
+    ctx.setLineDash([]);
+  }
+  else if(algo==='transform'){
+    const P=configs.transform.pts;
+    const angle=45*Math.PI/180,sx=1.5,sy=1.5,tx=30,ty=20;
+    function sc(v,off=0){return v*1.8+off;}
+    const toC=(x,y)=>[CX()+sc(x,-120),CY()-sc(y,-80)];
+    function poly(pts,color,label){
+      if(!pts||pts.length<2) return;
+      ctx.strokeStyle=color; ctx.lineWidth=2; ctx.setLineDash([]);
+      ctx.beginPath();
+      const[fx,fy]=toC(pts[0][0],pts[0][1]); ctx.moveTo(fx,fy);
+      for(let i=1;i<pts.length;i++){const[px,py]=toC(pts[i][0],pts[i][1]);ctx.lineTo(px,py);}
+      ctx.closePath(); ctx.stroke();
+    }
+    poly(P,'#444444','Original');
+    const tr=P.map(([x,y])=>[x+tx,y+ty]);
+    const ro=P.map(([x,y])=>[x*Math.cos(angle)-y*Math.sin(angle),x*Math.sin(angle)+y*Math.cos(angle)]);
+    const sc2=P.map(([x,y])=>[x*sx,y*sy]);
+    poly(tr,COLORS.accent,'Translated');
+    poly(ro,COLORS.accent3,'Rotated 45°');
+    poly(sc2,COLORS.accent4,'Scaled 1.5×');
+  }
+  else if(algo==='spline'){
+    const{pts,curve}=steps[0];
+    function toC(x,y){return[CX()+(x-70)*2.2,CY()-(y-55)*2.2];}
+    // Control polygon
+    ctx.strokeStyle='#333'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+    ctx.beginPath();
+    const[fx,fy]=toC(pts[0][0],pts[0][1]); ctx.moveTo(fx,fy);
+    for(let i=1;i<pts.length;i++){const[px,py]=toC(pts[i][0],pts[i][1]);ctx.lineTo(px,py);}
+    ctx.stroke(); ctx.setLineDash([]);
+    // Spline up to idx
+    const end=Math.floor((idx/steps.length)*curve.length);
+    ctx.strokeStyle=COLORS.accent; ctx.lineWidth=2.5;
+    ctx.beginPath();
+    const[sc0,sy0]=toC(curve[0][0],curve[0][1]); ctx.moveTo(sc0,sy0);
+    for(let i=1;i<end;i++){const[px,py]=toC(curve[i][0],curve[i][1]);ctx.lineTo(px,py);}
+    ctx.stroke();
+    // Control points
+    pts.forEach(([px,py],i)=>{
+      const[cx2,cy2]=toC(px,py);
+      ctx.fillStyle=COLORS.accent2; ctx.beginPath(); ctx.arc(cx2,cy2,5,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='white'; ctx.font='11px Consolas'; ctx.fillText(`P${i}`,cx2+7,cy2-4);
+    });
+  }
+}
+
+function updateInfo(algo, idx) {
+  const el = document.getElementById('info-content');
+  let html  = '';
+  if(algo==='dda' && steps[idx]){
+    const s=steps[idx];
+    html=`<span class="step">Step ${idx}</span><br>
+    x (float): <span class="val">${s.xf}</span><br>
+    y (float): <span class="val">${s.yf}</span><br>
+    round(x): <span class="val">${s.x}</span><br>
+    round(y): <span class="val">${s.y}</span><br>
+    <span class="note">Pixel plotted at (${s.x}, ${s.y})</span>`;
+  } else if(algo==='bresenham' && steps[idx]){
+    const s=steps[idx];
+    html=`<span class="step">Step ${idx}</span><br>
+    x: <span class="val">${s.x}</span><br>
+    y: <span class="val">${s.y}</span><br>
+    err: <span class="val">${s.err}</span>`;
+  } else if(algo==='circle' && steps[idx]){
+    const s=steps[idx];
+    html=`<span class="step">Octant step ${idx}</span><br>
+    x: <span class="val">${s.x}</span>  y: <span class="val">${s.y}</span><br>
+    p: <span class="val">${s.p}</span><br>
+    Decision: <span class="val">${s.p<0?'y unchanged':'y decremented'}</span><br>
+    Pixels plotted: <span class="val">8</span>`;
+  } else if(algo==='flood' && steps[idx]){
+    const s=steps[idx];
+    html=`<span class="step">Fill step ${idx+1}</span><br>
+    Pixel: <span class="val">(${s.x}, ${s.y})</span><br>
+    Total filled: <span class="val">${idx+1}</span>`;
+  } else if(algo==='clip' && steps[idx]){
+    const s=steps[idx];
+    html=`<span class="step">Line ${idx+1}</span><br>
+    Original: <span class="val">(${s.ox1},${s.oy1})→(${s.ox2},${s.oy2})</span><br>
+    Status: <span class="val" style="color:${s.accepted?'#4ECDC4':'#FF6B6B'}">${s.accepted?'ACCEPTED':'REJECTED'}</span><br>
+    ${s.accepted?`Clipped: <span class="val">(${s.x1.toFixed(1)},${s.y1.toFixed(1)})→(${s.x2.toFixed(1)},${s.y2.toFixed(1)})</span>`:''}`;
+  } else if(algo==='transform'){
+    html=`<span class="step">All transformations applied</span><br><br>
+    <span class="note">Original (gray)</span><br>
+    <span style="color:#00D4FF">▸ Translated: tx=30, ty=20</span><br>
+    <span style="color:#4ECDC4">▸ Rotated: 45°</span><br>
+    <span style="color:#FFE66D">▸ Scaled: 1.5×</span><br><br>
+    Using 3×3 homogeneous matrices.`;
+  } else if(algo==='spline'){
+    html=`<span class="step">Cubic Spline</span><br>
+    Control points: <span class="val">${configs.spline.pts.length}</span><br>
+    Curve points: <span class="val">501</span><br>
+    Type: <span class="val">Natural spline</span><br>
+    <span class="note">Second derivative = 0 at endpoints</span>`;
+  }
+  el.innerHTML = html || '<span class="note">Select an algorithm to begin.</span>';
+}
+
+// ─── Animation loop ──────────────────────────────────────────────────────────
+function draw() {
+  renderUpTo(currentAlgo, stepIdx);
+  updateInfo(currentAlgo, stepIdx);
+}
+
+function animate() {
+  if(!isAnimating) return;
+  stepIdx = Math.min(stepIdx+1, steps.length-1);
+  draw();
+  if(stepIdx < steps.length-1) {
+    const delay = currentAlgo==='flood' ? 15 : currentAlgo==='spline' ? 5 : 120;
+    animFrame = setTimeout(animate, delay);
+  } else {
+    isAnimating=false;
+    document.getElementById('animBtn').textContent='▶ Animate';
+  }
+}
+
+function toggleAnim() {
+  if(isAnimating){
+    clearTimeout(animFrame); isAnimating=false;
+    document.getElementById('animBtn').textContent='▶ Animate';
+  } else {
+    if(stepIdx>=steps.length-1) stepIdx=0;
+    isAnimating=true;
+    document.getElementById('animBtn').textContent='⏸ Pause';
+    animate();
+  }
+}
+
+function resetDraw() {
+  clearTimeout(animFrame); isAnimating=false;
+  stepIdx=0; draw();
+  document.getElementById('animBtn').textContent='▶ Animate';
+}
+
+function selectAlgo(algo) {
+  clearTimeout(animFrame); isAnimating=false;
+  currentAlgo=algo; stepIdx=0;
+  steps=buildSteps(algo);
+  // Special: transform and spline show all at once
+  if(algo==='transform'||algo==='spline') stepIdx=steps.length-1;
+  document.getElementById('algo-title').textContent=ALGO_META[algo].title;
+  document.getElementById('algo-desc').textContent=ALGO_META[algo].desc;
+  document.querySelectorAll('.algo-btn').forEach(b=>b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById('animBtn').textContent='▶ Animate';
+  draw();
+}
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+resizeCanvas();
+steps = buildSteps('dda');
+draw();
+</script>
+</body>
+</html>
